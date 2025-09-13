@@ -118,57 +118,74 @@ export default function ChatInterface({ models }: ChatInterfaceProps) {
     <div className="flex-1 flex flex-col">
       {/* Chat Messages Area */}
       <div className="flex-1 overflow-auto p-6">
-        {messages.length === 0 ? (
-          <div className="flex items-center justify-center h-full">
-            <div className="text-center text-muted-foreground max-w-md">
-              <h3 className="text-xl font-medium mb-2">Which model are you?</h3>
-              <p className="text-sm mb-6">
-                Start a conversation with your enabled AI models. Each will respond with their unique perspective and capabilities.
-              </p>
-              <div className="grid grid-cols-1 gap-2 text-xs">
-                {enabledModels.map(model => (
-                  <div key={model.id} className="flex items-center gap-2 justify-center">
-                    <span>{model.icon}</span>
-                    <span>{model.name}</span>
-                  </div>
-                ))}
+        <div className="space-y-8 max-w-6xl mx-auto">
+          {/* Show enabled models immediately */}
+          {messages.length === 0 && (
+            <div className="space-y-6">
+              <div className="text-center text-muted-foreground max-w-md mx-auto">
+                <h3 className="text-xl font-medium mb-2">Which model are you?</h3>
+                <p className="text-sm mb-6">
+                  Start a conversation with your enabled AI models. Each will respond with their unique perspective and capabilities.
+                </p>
               </div>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-8 max-w-6xl mx-auto">
-            {messages.map((message) => (
-              <div key={message.id} className="space-y-4">
-                {/* User Message */}
-                <div className="bg-muted/50 rounded-lg p-4">
-                  <p className="text-sm font-medium mb-1">You asked:</p>
-                  <p className="text-foreground">{message.message}</p>
-                </div>
-                
-                {/* AI Responses */}
+              
+              {/* Show chat spaces for enabled models */}
+              {enabledModels.length > 0 && (
                 <div className={`grid gap-4 ${
-                  enabledModels.length === 1 ? 'grid-cols-1 max-w-2xl' :
+                  enabledModels.length === 1 ? 'grid-cols-1 max-w-2xl mx-auto' :
                   enabledModels.length === 2 ? 'grid-cols-1 md:grid-cols-2' :
                   'grid-cols-1 lg:grid-cols-3'
                 }`}>
                   {enabledModels.map((model) => (
                     <AIResponseCard
-                      key={`${message.id}-${model.id}`}
+                      key={`ready-${model.id}`}
                       modelId={model.id}
                       modelName={model.name}
                       modelIcon={model.icon}
-                      response={message.responses[model.id]?.response || ""}
-                      isLoading={message.responses[model.id]?.isLoading || false}
+                      response="Ready to chat! Send a message below to get started."
+                      isLoading={false}
                       onCopy={handleCopy}
                       onLike={handleLike}
                       onShare={handleShare}
                     />
                   ))}
                 </div>
+              )}
+            </div>
+          )}
+          
+          {/* Existing messages */}
+          {messages.map((message) => (
+            <div key={message.id} className="space-y-4">
+              {/* User Message */}
+              <div className="bg-muted/50 rounded-lg p-4">
+                <p className="text-sm font-medium mb-1">You asked:</p>
+                <p className="text-foreground">{message.message}</p>
               </div>
-            ))}
-          </div>
-        )}
+              
+              {/* AI Responses */}
+              <div className={`grid gap-4 ${
+                enabledModels.length === 1 ? 'grid-cols-1 max-w-2xl mx-auto' :
+                enabledModels.length === 2 ? 'grid-cols-1 md:grid-cols-2' :
+                'grid-cols-1 lg:grid-cols-3'
+              }`}>
+                {enabledModels.map((model) => (
+                  <AIResponseCard
+                    key={`${message.id}-${model.id}`}
+                    modelId={model.id}
+                    modelName={model.name}
+                    modelIcon={model.icon}
+                    response={message.responses[model.id]?.response || ""}
+                    isLoading={message.responses[model.id]?.isLoading || false}
+                    onCopy={handleCopy}
+                    onLike={handleLike}
+                    onShare={handleShare}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Chat Input */}

@@ -30,8 +30,8 @@ export default function AIModelCard({
           <div>
             <h3 className="font-medium text-sm" data-testid={`text-model-name-${id}`}>{name}</h3>
             <Badge 
-              variant={badgeColor as any} 
-              className="text-xs"
+              variant={isEnabled ? "default" : "secondary"} 
+              className={`text-xs ${isEnabled ? 'bg-chart-2 text-white' : ''}`}
               data-testid={`badge-status-${id}`}
             >
               {isEnabled ? "Enabled" : "Disabled"}
