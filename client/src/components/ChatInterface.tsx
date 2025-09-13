@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AIResponseCard from "./AIResponseCard";
 import ChatInput from "./ChatInput";
+import { apiRequest } from "@/lib/queryClient";
 
 interface AIModel {
   id: string;
@@ -28,7 +29,9 @@ export default function ChatInterface({ models }: ChatInterfaceProps) {
 
   const enabledModels = models.filter(model => model.isEnabled);
 
-  const handleSendMessage = (messageText: string) => {
+  const handleSendMessage = async (messageText: string) => {
+    if (enabledModels.length === 0) return;
+
     const messageId = Date.now().toString();
     
     // Create initial message with loading responses for enabled models
@@ -49,39 +52,66 @@ export default function ChatInterface({ models }: ChatInterfaceProps) {
     setCurrentMessage(newMessage);
     setMessages(prev => [...prev, newMessage]);
 
-    // Simulate AI responses with different delays
-    enabledModels.forEach((model, index) => {
-      setTimeout(() => {
-        const mockResponses: Record<string, string> = {
-          gemini: `I'm Gemini 2.5 Pro, an advanced AI assistant. Regarding "${messageText}" - I can provide sophisticated reasoning and multimodal analysis. Let me break this down with detailed insights and comprehensive understanding of your query.`,
-          perplexity: `As Perplexity Pro, I search and analyze real-time information. For "${messageText}" - I can provide up-to-date facts and web-sourced insights with proper citations and current data analysis.`,
-          deepseek: `I'm Deepseek R1, an open-source reasoning model. For "${messageText}" - I approach this with systematic thinking and step-by-step problem-solving methodology, offering transparent analytical processes.`
-        };
+    try {
+      // Call real backend API
+      const response = await apiRequest("POST", "/api/chat", {
+        message: messageText,
+        enabledModels: enabledModels.map(model => model.id),
+        chatId: null // Create new chat for now
+      });
 
-        setCurrentMessage(prev => {
-          if (!prev || prev.id !== messageId) return prev;
-          
-          const updatedMessage = {
-            ...prev,
-            responses: {
-              ...prev.responses,
-              [model.id]: {
-                response: mockResponses[model.id] || `Response from ${model.name}: ${messageText}`,
-                isLoading: false
-              }
-            }
-          };
-          
-          setMessages(prevMessages => 
-            prevMessages.map(msg => 
-              msg.id === messageId ? updatedMessage : msg
-            )
-          );
-          
-          return updatedMessage;
-        });
-      }, (index + 1) * 1500 + Math.random() * 1000); // Staggered responses
-    });
+      if (!response.ok) {
+        throw new Error(`API request failed: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // Update message with real AI responses
+      const finalResponses: Record<string, { response: string; isLoading: boolean }> = {};
+      
+      data.aiResponses.forEach((aiResponse: any) => {
+        finalResponses[aiResponse.modelId] = {
+          response: aiResponse.error ? `Error: ${aiResponse.error}` : aiResponse.response,
+          isLoading: false
+        };
+      });
+
+      const updatedMessage = {
+        ...newMessage,
+        responses: finalResponses
+      };
+
+      setMessages(prevMessages => 
+        prevMessages.map(msg => 
+          msg.id === messageId ? updatedMessage : msg
+        )
+      );
+      setCurrentMessage(updatedMessage);
+
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      
+      // Show error in all enabled models
+      const errorResponses: Record<string, { response: string; isLoading: boolean }> = {};
+      enabledModels.forEach(model => {
+        errorResponses[model.id] = {
+          response: "Sorry, there was an error processing your request. Please try again.",
+          isLoading: false
+        };
+      });
+
+      const errorMessage = {
+        ...newMessage,
+        responses: errorResponses
+      };
+
+      setMessages(prevMessages => 
+        prevMessages.map(msg => 
+          msg.id === messageId ? errorMessage : msg
+        )
+      );
+      setCurrentMessage(errorMessage);
+    }
   };
 
   const handleCopy = (text: string) => {
